@@ -1,0 +1,8 @@
+# Secrets: never commit real passwords
+.env
+
+# Python: files that tools can recreate
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/

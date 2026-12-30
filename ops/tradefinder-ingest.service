@@ -1,0 +1,11 @@
+[Unit]
+Description=Load the latest NFL stats into TradeFinder
+StartLimitIntervalSec=1h
+StartLimitBurst=5
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/projects/TradeFinder/backend
+ExecStart=%h/.local/bin/uv run python -m ingest.nflverse
+Restart=on-failure
+RestartSec=60

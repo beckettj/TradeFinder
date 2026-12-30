@@ -6,10 +6,11 @@ This is also a learning project. The owner is a beginner using it to gain experi
 
 ## Current status
 
-Working on: milestone 1.
+Milestone 1 is done. Working on: milestone 2 (not started).
 
-- **Exists:** `compose.yaml` (runs Postgres 18), table definitions in `backend/app/tables.py`, the database connection in `backend/app/db.py`, Alembic migrations, and the loader in `backend/ingest/nflverse.py`, which fills `players`, `weekly_stats`, and `injuries`. `sleeper_players` is still empty.
-- **Next:** finish the loader tests, load `sleeper_players`, then a daily schedule.
+- **Exists:** Postgres in Docker (`compose.yaml`), tables (`backend/app/tables.py`) with Alembic migrations, the loader (`backend/ingest/nflverse.py`), tests, and a daily systemd timer (`ops/`).
+- **Data:** `weekly_stats` and `injuries` cover QB, RB, WR, TE, and K from 2016 on. `players` has every position. `sleeper_players` links Sleeper IDs to ours; a few current players have no link.
+- **Next:** the rolling-average baseline model and backtesting.
 - Tests that need Postgres use the `test_engine` fixture, which connects to a separate `tradefinder_test` database.
 
 The rest of the stack and layout below is planned, not built. Check what exists before relying on it, and update this section as things land.
@@ -61,13 +62,14 @@ backend/
   optimizer/   lineup optimizer and trade search
   tests/
 frontend/      Next.js app
+ops/           systemd files for the daily job
 ```
 
 ## Milestones
 
 Check one off only when it runs and has been verified.
 
-- [ ] 1. Ingest nflverse data into Postgres with a scheduled job.
+- [x] 1. Ingest nflverse data into Postgres with a scheduled job.
 - [ ] 2. Baseline projection model (rolling average), then gradient boosting, with backtested MAE logged in `model_runs`.
 - [ ] 3. Sleeper league import plus the lineup optimizer.
 - [ ] 4. Trade search plus reasoning text.
@@ -117,8 +119,18 @@ Run these from `backend/`:
 uv run alembic revision --autogenerate -m "describe the change"    # write a migration after editing tables.py
 uv run alembic upgrade head     # apply migrations to Postgres
 uv run alembic current          # show which migration the database is on
-uv run python -m ingest.nflverse    # load players, weekly stats, and injuries (safe to re-run)
+uv run python -m ingest.nflverse    # load the current season (safe to re-run)
+uv run python -m ingest.nflverse --all    # reload every season since 2016
 uv run pytest                   # run the tests (Postgres must be running)
+```
+
+The daily job (these work from any folder):
+
+```bash
+systemctl --user start tradefinder-ingest.service       # run the loader now
+journalctl --user -u tradefinder-ingest -n 20           # read its log
+systemctl --user list-timers tradefinder-ingest.timer   # show the next run
+systemctl --user daemon-reload  # after editing a file in ops/
 ```
 
 Read every migration before applying it. Autogenerate misses some changes, including primary key changes.

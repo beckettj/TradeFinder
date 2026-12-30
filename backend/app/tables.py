@@ -105,7 +105,7 @@ class WeeklyStats(Base):
     pat_made: Mapped[int]
     pat_missed: Mapped[int]
 
-class injury(Base):
+class Injury(Base):
     """One row per player, per season, per week."""
 
     __tablename__ = "injuries"
@@ -115,6 +115,14 @@ class injury(Base):
     week: Mapped[int] = mapped_column(primary_key=True)
 
     # Injury details
-    injury_status: Mapped[str | None]
-    injury_body_part: Mapped[str | None]
-    injury_type: Mapped[str | None]
+    report_status: Mapped[str | None]
+    report_primary_injury: Mapped[str | None]
+    practice_status: Mapped[str | None]
+
+class SleeperPlayer(Base):
+    """Links each Sleeper player ID to our player_id."""
+
+    __tablename__ = "sleeper_players"
+
+    sleeper_id: Mapped[str] = mapped_column(primary_key=True)
+    player_id: Mapped[str] = mapped_column(ForeignKey("players.player_id"), unique=True)

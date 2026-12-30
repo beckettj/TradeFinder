@@ -8,8 +8,8 @@ This is also a learning project. The owner is a beginner using it to gain experi
 
 Working on: milestone 1.
 
-- **Exists:** `compose.yaml` (runs Postgres 18), and `backend/` with its libraries but no code yet.
-- **Next:** database tables, then the nflverse loader, then a daily schedule.
+- **Exists:** `compose.yaml` (runs Postgres 18), table definitions in `backend/app/tables.py`, the database connection in `backend/app/db.py`, and Alembic migrations. The tables are in Postgres but empty.
+- **Next:** the nflverse loader and its tests, then a daily schedule.
 
 The rest of the stack and layout below is planned, not built. Check what exists before relying on it, and update this section as things land.
 
@@ -110,7 +110,15 @@ docker compose down             # stop Postgres, keep the data
 
 Never add `-v` to `docker compose down`: it deletes the database's data.
 
-Run `uv` commands from `backend/`.
+Run these from `backend/`:
+
+```bash
+uv run alembic revision --autogenerate -m "describe the change"    # write a migration after editing tables.py
+uv run alembic upgrade head     # apply migrations to Postgres
+uv run alembic current          # show which migration the database is on
+```
+
+Read every migration before applying it. Autogenerate misses some changes, including primary key changes.
 
 ## Keeping this file useful
 

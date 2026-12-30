@@ -62,3 +62,19 @@ def test_updating_existing_player(test_engine):
 
     with test_engine.connect() as connection:
         assert connection.scalar(select(Player.position)) == 'TE'
+
+def test_injuries_load_without_update_dates(monkeypatch):
+    fake_data = pl.DataFrame([fake_report("player-1", "TE", "Out", None)]).drop("date_modified")
+    monkeypatch.setattr(nflverse.nfl, "load_injuries", lambda seasons: fake_data)
+
+    rows = nflverse.download_injuries([2026])
+
+    assert len(rows) == 1
+
+
+def test_only_the_current_season_loads_by_default(monkeypatch):
+    # Pretend it's the 2027 season.
+    monkeypatch.setattr(nflverse.nfl, "get_current_season", lambda: 2027)
+
+    rows = nflverse.seasons_to_load(load_all=False)
+    assert (rows == [2027]), f"Expected only the current season, got {rows}"

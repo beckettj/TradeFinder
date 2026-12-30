@@ -1,5 +1,6 @@
 
 """Downloads NFL data from nflverse and saves it to Postgres."""
+import sys
 
 import nflreadpy as nfl
 import polars as pl
@@ -30,7 +31,9 @@ def download_weekly_stats(seasons: list[int]) -> list[dict]:
 def download_injuries(seasons: list[int]) -> list[dict]:
     """Return one row per fantasy player, per week on the injury report."""
     injuries = nfl.load_injuries(seasons)
-    fantasy = injuries.filter(pl.col("position").is_in(POSITIONS)).sort("date_modified")
+    if "date_modified" in injuries.columns:
+        injuries = injuries.sort("date_modified")
+    fantasy = injuries.filter(pl.col("position").is_in(POSITIONS))
     selected = fantasy.select(
         player_id="gsis_id",
         season="season",
@@ -70,16 +73,26 @@ def save(table, rows: list[dict]) -> None:
     with engine.begin() as connection:
         connection.execute(statement, rows)
 
+def seasons_to_load(load_all: bool) -> list[int]:
+    """Return every season since 2016, or only the current one."""
+    current = nfl.get_current_season()
+    if load_all:
+        return list(range(2016, current+1))
+    return [current]
+
 
 if __name__ == "__main__":
+    seasons = seasons_to_load(load_all="--all" in sys.argv)
     players = download_players()
     known_players = [player["player_id"] for player in players]
     sleeper_ids = download_sleeper_ids(known_players)
-    stats = download_weekly_stats(list(range(2016, 2027)))
-    injuries=download_injuries(list(range(2016, 2027)))
+    stats = download_weekly_stats(seasons)
+    injuries=download_injuries(seasons)
     save(Player, players)
     save(WeeklyStats, stats)
     save(Injury,injuries)
     save(SleeperPlayer, sleeper_ids)
     print("Saved", len(players), "players,", len(stats), "weekly rows, and", len(injuries), "injuries")
+
+
 

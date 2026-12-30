@@ -6,9 +6,12 @@ This is also a learning project. The owner is a beginner using it to gain experi
 
 ## Current status
 
-**Nothing is built yet.** The stack and layout below are plans, not descriptions of existing code. Check what exists before relying on them, and update this section as things land.
+Working on: milestone 1.
 
-Working on: milestone 1 (not started).
+- **Exists:** `compose.yaml` (runs Postgres 18), and `backend/` with its libraries but no code yet.
+- **Next:** database tables, then the nflverse loader, then a daily schedule.
+
+The rest of the stack and layout below is planned, not built. Check what exists before relying on it, and update this section as things land.
 
 ## How to work with me
 
@@ -96,7 +99,18 @@ Check one off only when it runs and has been verified.
 
 ## Commands
 
-None yet. Add setup, run, and test commands here once they exist and have been run successfully.
+Run from the project root. Add new commands only after they have been run successfully.
+
+```bash
+cp .env.example .env            # first-time setup only: then set a real password
+docker compose up -d --wait     # start Postgres
+docker compose exec db psql -U tradefinder -d tradefinder    # open a SQL prompt
+docker compose down             # stop Postgres, keep the data
+```
+
+Never add `-v` to `docker compose down`: it deletes the database's data.
+
+Run `uv` commands from `backend/`.
 
 ## Keeping this file useful
 

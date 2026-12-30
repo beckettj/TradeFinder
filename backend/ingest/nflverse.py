@@ -6,7 +6,7 @@ import polars as pl
 from sqlalchemy.dialects.postgresql import insert
 
 from app.db import engine
-from app.tables import Injury, Player, WeeklyStats
+from app.tables import Injury, Player, SleeperPlayer, WeeklyStats
 
 
 def download_players() -> list[dict]:
@@ -41,6 +41,21 @@ def download_injuries(seasons: list[int]) -> list[dict]:
     )
     return selected.to_dicts()
 
+def download_sleeper_ids(known_players: list[str]) -> list[dict]:
+    """Return one row per player we can confidently link to Sleeper."""
+    ids = nfl.load_ff_playerids().drop_nulls(["sleeper_id", "gsis_id"])
+    unambiguous = ids.filter(
+        ~pl.col("sleeper_id").is_duplicated(),
+        ~pl.col("gsis_id").is_duplicated(),
+    )
+    linked = unambiguous.filter(pl.col("gsis_id").is_in(known_players))
+    selected = linked.select(
+        # Sleeper's IDs are text, but nflverse stores them as numbers.
+        sleeper_id=pl.col("sleeper_id").cast(pl.String),
+        player_id="gsis_id",
+    )
+    return selected.to_dicts()
+
 
 def save(table, rows: list[dict]) -> None:
     """Add new rows and update the ones we already have."""
@@ -58,9 +73,13 @@ def save(table, rows: list[dict]) -> None:
 
 if __name__ == "__main__":
     players = download_players()
+    known_players = [player["player_id"] for player in players]
+    sleeper_ids = download_sleeper_ids(known_players)
     stats = download_weekly_stats(list(range(2016, 2027)))
     injuries=download_injuries(list(range(2016, 2027)))
     save(Player, players)
     save(WeeklyStats, stats)
     save(Injury,injuries)
+    save(SleeperPlayer, sleeper_ids)
     print("Saved", len(players), "players,", len(stats), "weekly rows, and", len(injuries), "injuries")
+

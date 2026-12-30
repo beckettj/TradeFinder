@@ -8,8 +8,9 @@ This is also a learning project. The owner is a beginner using it to gain experi
 
 Working on: milestone 1.
 
-- **Exists:** `compose.yaml` (runs Postgres 18), table definitions in `backend/app/tables.py`, the database connection in `backend/app/db.py`, and Alembic migrations. The tables are in Postgres but empty.
-- **Next:** the nflverse loader and its tests, then a daily schedule.
+- **Exists:** `compose.yaml` (runs Postgres 18), table definitions in `backend/app/tables.py`, the database connection in `backend/app/db.py`, Alembic migrations, and the loader in `backend/ingest/nflverse.py`, which fills `players`, `weekly_stats`, and `injuries`. `sleeper_players` is still empty.
+- **Next:** finish the loader tests, load `sleeper_players`, then a daily schedule.
+- Tests that need Postgres use the `test_engine` fixture, which connects to a separate `tradefinder_test` database.
 
 The rest of the stack and layout below is planned, not built. Check what exists before relying on it, and update this section as things land.
 
@@ -116,6 +117,8 @@ Run these from `backend/`:
 uv run alembic revision --autogenerate -m "describe the change"    # write a migration after editing tables.py
 uv run alembic upgrade head     # apply migrations to Postgres
 uv run alembic current          # show which migration the database is on
+uv run python -m ingest.nflverse    # load players, weekly stats, and injuries (safe to re-run)
+uv run pytest                   # run the tests (Postgres must be running)
 ```
 
 Read every migration before applying it. Autogenerate misses some changes, including primary key changes.
